@@ -1,5 +1,4 @@
-   <!-- ... existing code ... -->
-    const DEFAULT_ADMIN_EMAIL = 'mejiasmejias48@gmail.com';
+  const DEFAULT_ADMIN_EMAIL = 'mejiasmejias48@gmail.com';
     const OFFICIAL_BCV_REFERENCE_USD = 932.09;
     const OFFICIAL_BCV_REFERENCE_EUR = 1012.29;
     const OFFICIAL_BCV_REF_DATE = '02/12/2026';
@@ -64,7 +63,8 @@
 
     function getAllPlans() {
       const plans = { ...BASE_SAN_PLANS };
-      if (state && state.customPlan4 && Number(state.customPlan4.netPotUsd) > 1000) {
+      // Corrección: Quitamos la restricción > 1000 y solo validamos que sea mayor a 0
+      if (state && state.customPlan4 && Number(state.customPlan4.netPotUsd) > 0) {
         plans.plan4 = state.customPlan4;
       }
       return plans;
@@ -74,7 +74,8 @@
       const modality = (cfg.modality || 'Bolsa').trim();
       const frequency = (cfg.frequency || 'Mensual').trim();
       const participantsCount = 10;
-      const netPotUsd = Math.max(1050, Number(cfg.netPotUsd || 1200));
+      // Corrección: Eliminamos el Math.max(1050...) para permitir el monto que configures
+      const netPotUsd = Number(cfg.netPotUsd || 3000); 
       const adminFeeUsd = Math.max(1, Number(cfg.adminFeeUsd || 22));
       const netShareUsd = Number((netPotUsd / participantsCount).toFixed(2));
       const totalQuotaUsd = Number((netShareUsd + adminFeeUsd).toFixed(2));
@@ -112,8 +113,8 @@
         plan4Draft: {
           modality: 'Bolsa',
           title: '',
-          frequency: 'Mensual',
-          netPotUsd: 100,
+          frequency: 'Quincenal',
+          netPotUsd: 3000,
           adminFeeUsd: 22
         },
         groupName: `${p1.name} · Tasa BCV`,
@@ -295,14 +296,14 @@
             </div>
           </div>
 
-          <!-- Constructor Exclusivo Plan 4 (+$1,000 USD · Capacidad 10 Personas) -->
+          <!-- Constructor Exclusivo Plan 4 (Sin restricciones visuales de $1,000 USD) -->
           <div class="p-3.5 rounded-2xl bg-white border-2 border-[#00247D]/25 shadow-2xs space-y-2.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FFD100]/30 text-[#0B2545]">
                   Exclusivo Administrador · Capacidad 10 Personas
                 </span>
-                <h3 class="mt-1 text-xs sm:text-sm font-extrabold text-[#0B2545]">🏆 Configurar Plan 4 (Más de $1,000 USD)</h3>
+                <h3 class="mt-1 text-xs sm:text-sm font-extrabold text-[#0B2545]">🏆 Configurar Plan 4</h3>
               </div>
               ${state.customPlan4 ? `
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
@@ -332,8 +333,9 @@
 
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Pozo Total (> $1,000 USD) *</label>
-                <input id="p4-pot-input" type="number" min="1050" step="50" value="${escapeHTML(draft.netPotUsd)}" placeholder="1200" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-extrabold text-[#00247D]" />
+                <!-- Corrección: Se eliminó texto "(> $1,000 USD)" y el límite en min -->
+                <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Pozo Total (Suma de cuotas) *</label>
+                <input id="p4-pot-input" type="number" min="1" step="1" value="${escapeHTML(draft.netPotUsd)}" placeholder="3000" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-extrabold text-[#00247D]" />
               </div>
               <div>
                 <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Interés / Comisión Admin x Pers. ($)</label>
@@ -409,7 +411,7 @@
         });
       }
 
-      // Eventos Constructor Plan 4 (+$1,000 USD · 10 Personas)
+      // Eventos Constructor Plan 4
       const syncPlan4DraftFromInputs = () => {
         const modEl = containerEl.querySelector('#p4-modality-select');
         const freqEl = containerEl.querySelector('#p4-frequency-select');
@@ -420,7 +422,7 @@
         state.plan4Draft = {
           modality: modEl.value || 'Bolsa',
           frequency: freqEl?.value || 'Mensual',
-          netPotUsd: Number(potEl.value || 1200),
+          netPotUsd: Number(potEl.value || 3000), // Predeterminado actualizado
           adminFeeUsd: Number(feeEl?.value || 22),
           title: titleEl?.value || ''
         };
@@ -442,10 +444,13 @@
         savePlan4Btn.addEventListener('click', () => {
           syncPlan4DraftFromInputs();
           const rawPot = Number(state.plan4Draft.netPotUsd || 0);
-          if (rawPot <= 1000) {
-            showToast('El pozo total del Plan 4 debe ser mayor a $1,000 USD (ej. $1,200).', '⚠️');
+          
+          // Corrección: El pozo total ahora solo debe ser mayor a 0, no a 1000
+          if (rawPot <= 0) {
+            showToast('El pozo total del Plan 4 debe ser mayor a 0.', '⚠️');
             return;
           }
+          
           const builtPlan4 = buildCustomPlan4Object(state.plan4Draft);
           state.customPlan4 = builtPlan4;
           state.planId = 'plan4';
